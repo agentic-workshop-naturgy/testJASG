@@ -1,0 +1,22 @@
+# Clarifications / Defaults applied during backend scaffold
+
+## 2026-03-03 — backend-scaffold
+
+1. alquiler_eur: Not configured per supply point. Default = 0.00 (per logic-spec).
+   => InvoiceLine ALQUILER only added if > 0.
+
+2. Invoice numero_factura sequence: Using `invoiceRepo.countByPeriod(period) + 1` per YYYY-MM period.
+   This provides deterministic seq within a transaction. On re-run (idempotency), old invoice is deleted
+   before counting, so seq restarts. Acceptable for workshop purposes.
+
+3. H2 FORMATDATETIME function used for countByPeriod query (H2-specific).
+   In production this would need a dialect-agnostic approach (e.g., native query).
+
+4. CSV seed loader uses CommandLineRunner with path resolution:
+   - First tries relative paths from working dir
+   - Falls back to absolute CI path: /home/runner/work/testJASG/testJASG/_data/db/samples
+   Skips loading if table already has data (idempotent seed).
+
+5. gas-readings.csv line 10-11: ES0021000000003CD readings loaded (not linked to supply_points),
+   no FK constraint enforced in DB (H2 in-memory, JPA does not auto-enforce FK without @ManyToOne).
+   These rows are loaded without error; billing only processes ACTIVO CUPS from supply_points.
